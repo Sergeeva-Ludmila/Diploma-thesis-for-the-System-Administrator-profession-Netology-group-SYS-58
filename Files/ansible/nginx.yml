@@ -1,0 +1,110 @@
+---
+- name: Веб-серверы nginx
+  hosts: webservers
+  become: true
+
+  tasks:
+    - name: Дождаться освобождения dpkg-лока (unattended-upgrades)
+      ansible.builtin.shell: |
+        for i in $(seq 1 60); do
+          if ! fuser /var/lib/dpkg/lock-frontend >/dev/null 2>&1; then
+            exit 0
+          fi
+          sleep 5
+        done
+        exit 1
+      changed_when: false
+
+    - name: Обновить кеш пакетов
+      ansible.builtin.apt:
+        update_cache: true
+
+    - name: Установить nginx
+      ansible.builtin.apt:
+        name: nginx
+        state: present
+
+    - name: Создать директорию для картинок
+      ansible.builtin.file:
+        path: /var/www/html/images
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Скопировать картинки с ноутбука на ВМ
+      ansible.builtin.copy:
+        src: images/
+        dest: /var/www/html/images/
+        mode: "0644"
+
+    - name: Стартовая страница
+      ansible.builtin.template:
+        src: index.html.j2
+        dest: /var/www/html/index.html
+        mode: "0644"
+
+    - name: Конфиг сайта
+      ansible.builtin.copy:
+        dest: /etc/nginx/sites-available/site.conf
+        content: |
+          server {
+              listen 80;
+              server_name _;
+              location / {
+                  root /var/www/html;
+              }
+          }
+        mode: "0644"
+      notify: reload nginx
+
+    - name: Конфиг stub_status для Zabbix (только localhost)
+      ansible.builtin.copy:
+        dest: /etc/nginx/conf.d/stub_status.conf
+        content: |
+          server {
+              listen 127.0.0.1:8080;
+              location /stub_status {
+                  stub_status on;
+                  allow 127.0.0.1;
+                  deny all;
+              }
+          }
+        mode: "0644"
+      notify: reload nginx
+
+    - name: Включение конфига сайта
+      ansible.builtin.file:
+        src: /etc/nginx/sites-available/site.conf
+        dest: /etc/nginx/sites-enabled/site.conf
+        state: link
+      notify: reload nginx
+
+    - name: Отключение дефолтного сайта
+      ansible.builtin.file:
+        path: /etc/nginx/sites-enabled/default
+        state: absent
+      notify: reload nginx
+
+    - name: Пользователь zabbix в группе adm (доступ к логам)
+      ansible.builtin.user:
+        name: zabbix
+        groups: adm
+        append: true
+
+    - name: Запустить/перезагрузить nginx
+      ansible.builtin.systemd:
+        name: nginx
+        state: restarted
+        enabled: true
+
+    - name: Проверить ответ nginx
+      ansible.builtin.uri:
+        url: http://localhost/
+        status_code: 200
+
+  handlers:
+    - name: reload nginx
+      ansible.builtin.systemd:
+        name: nginx
+        state: reloaded

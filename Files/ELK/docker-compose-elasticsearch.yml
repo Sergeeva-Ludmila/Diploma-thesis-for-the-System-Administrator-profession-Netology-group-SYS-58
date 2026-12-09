@@ -1,0 +1,15 @@
+services:
+  elasticsearch:
+    image: elasticsearch:8.19.25
+    container_name: elasticsearch
+    restart: unless-stopped
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=false
+      - ES_JAVA_OPTS=-Xms4g -Xmx4g
+      - path.repo=/usr/share/elasticsearch/backup
+    volumes:
+      - /opt/elk/data:/usr/share/elasticsearch/data
+      - /opt/elk/backup:/usr/share/elasticsearch/backup
+    ports:
+      - "9200:9200"

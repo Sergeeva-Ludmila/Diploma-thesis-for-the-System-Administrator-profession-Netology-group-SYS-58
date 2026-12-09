@@ -1,0 +1,11 @@
+alb_public_ip = "84.201.172.37"
+alb_public_ips = [
+  "84.201.172.37",
+]
+bastion_public_ip = "89.169.134.170"
+private_vm_ips = {
+  "elk" = "192.168.20.40"
+  "web-nginx1" = "192.168.10.31"
+  "web-nginx2" = "192.168.20.32"
+  "zabbix-server" = "192.168.10.50"
+}

@@ -1,0 +1,22 @@
+---
+# --- Zabbix ---
+zabbix_version: "7.0"
+zabbix_db_name: "zabbix"
+zabbix_db_user: "zabbix"
+zabbix_db_password: "zabbixDB2026!"
+zabbix_db_host: "192.168.10.50"
+
+# --- Прочие серверы ---
+zabbix_server_ip: "192.168.10.50"
+elk_ip: "192.168.20.40"
+
+# --- Единая версия всего ELK-стека (Elasticsearch, Kibana, Filebeat) ---
+elk_version: "8.19.25"
+filebeat_version: "{{ elk_version }}"
+
+pg_version: "14"
+
+# --- Пути к логам Nginx для Filebeat ---
+filebeat_nginx_paths:
+  - /var/log/nginx/access.log
+  - /var/log/nginx/error.log

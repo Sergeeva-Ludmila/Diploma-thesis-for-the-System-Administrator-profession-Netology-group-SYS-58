@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8">
+    <title>Дипломный стенд: Terraform + Ansible</title>
+    <style>
+      * { box-sizing: border-box; }
+      body {
+        font-family: Arial, sans-serif;
+        background-color: #f0f8ff;
+        color: #1a1a1a;
+        padding: 10px;
+        text-align: center;
+        margin: 0;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+      h1 {
+        color: #2c3e50;
+        margin: 5px 0 5px;
+        font-size: 40px;
+        line-height: 1.1;
+      }
+      p.description {
+        margin: 2px 0 15px 0;
+        font-size: 22px;
+        text-align: justify;
+        text-justify: inter-word;
+        max-width: 900px;
+        margin-left: auto;
+        margin-right: auto;
+      }
+      .tech-stack {
+        background: #eef2f7;
+        padding: 12px;
+        border-radius: 8px;
+        display: flex;
+        justify-content: center;
+        flex-wrap: nowrap;
+        gap: 32px;
+        margin-bottom: 12px;
+      }
+      .tech-item {
+        font-weight: bold;
+        color: #8E44AD;
+        white-space: nowrap;
+        font-size: 30px;
+      }
+      .center-image-container {
+        flex: 1;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 0;
+        margin: 0;
+      }
+      .hero-img {
+        max-height: 48vh;
+        max-width: 65%;
+        object-fit: contain;
+        border-radius: 12px;
+        box-shadow: 0 6px 16px rgba(0,0,0,0.18);
+      }
+      .bottom-thumbs {
+        display: flex;
+        justify-content: center;
+        gap: 14px;
+        margin: 10px 0 10px;
+      }
+      .thumb {
+        max-height: 22vh;
+        max-width: 24%;
+        object-fit: contain;
+        border-radius: 10px;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Дипломный стенд:<br>Terraform + Ansible</h1>
+
+    <p class="description">
+      Данный стенд демонстрирует комплексную инфраструктуру, построенную на базе Terraform и Ansible.
+      Автоматизированное развёртывание охватывает веб-сервер Nginx, систему мониторинга Zabbix и стек ELK для сбора и анализа логов.
+      Проект разработан как учебный прототип для демонстрации навыков работы с облачной инфраструктурой и конфигурационным управлением.
+    </p>
+
+    <div class="tech-stack">
+      <span class="tech-item">Terraform</span>
+      <span class="tech-item">Ansible</span>
+      <span class="tech-item">Nginx</span>
+      <span class="tech-item">Zabbix</span>
+      <span class="tech-item">ELK Stack</span>
+    </div>
+
+    <div class="center-image-container">
+      <img src="/images/img1.jpg" alt="Инфраструктура" class="hero-img">
+    </div>
+
+    <div class="bottom-thumbs">
+      <img src="/images/img2.jpg" alt="Схема 1" class="thumb">
+      <img src="/images/img3.jpg" alt="Схема 2" class="thumb">
+      <img src="/images/img4.jpg" alt="Схема 3" class="thumb">
+    </div>
+  </body>
+</html>

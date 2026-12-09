@@ -1,0 +1,30 @@
+---
+- name: Data-диск на web-nginx2-vm
+  hosts: web-nginx2-vm.ru-central1.internal
+  become: true
+
+  tasks:
+    - name: Диск /dev/vdb существует
+      ansible.builtin.stat:
+        path: /dev/vdb
+      register: data_disk
+
+    - name: Файловая система ext4 на data-диске
+      community.general.filesystem:
+        fstype: ext4
+        dev: /dev/vdb
+      when: data_disk.stat.exists
+
+    - name: Точка монтирования /data
+      ansible.builtin.file:
+        path: /data
+        state: directory
+        mode: "0755"
+
+    - name: Data-диск смонтирован в /data
+      ansible.posix.mount:
+        path: /data
+        src: /dev/vdb
+        fstype: ext4
+        state: mounted
+      when: data_disk.stat.exists

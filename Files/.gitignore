@@ -1,0 +1,37 @@
+# --- Terraform: состояние и кэш ---
+.terraform/
+*.tfstate*
+crash.log
+
+# --- Переменные: только реальные значения мимо git ---
+# terraform.tfvars.example НЕ игнорируем — коммитим как шаблон
+terraform.tfvars
+*.auto.tfvars
+
+# --- terraform.tfvars.example — НЕ игнорируем, его нужно закоммитить как шаблон ---
+
+# --- Секреты и ключи (никогда в репозиторий!) ---
+keys/
+yc_token.txt
+*.key
+*.pem
+*.tfplan
+id_ed25519
+id_ed25519.pub
+meta.yml
+
+# --- Система и IDE ---
+*.tmp
+.DS_Store
+Thumbs.db
+.vscode/
+*.code-workspace
+
+# --- Виртуальные окружения и Python ---
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# --- Ansible ---
+*.retry

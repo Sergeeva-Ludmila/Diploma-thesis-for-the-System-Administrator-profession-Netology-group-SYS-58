@@ -1,0 +1,107 @@
+---
+- name: Zabbix Frontend (nginx + php-fpm)
+  hosts: zabbix_frontend
+  become: true
+
+  tasks:
+    - name: Проверка наличия zabbix-release
+      ansible.builtin.command: "dpkg-query -W -f='${Status}' zabbix-release"
+      register: zbx_release
+      changed_when: false
+      failed_when: false
+
+    - name: Подключение репозитория Zabbix
+      ansible.builtin.apt:
+        deb: "https://repo.zabbix.com/zabbix/{{ zabbix_version }}/ubuntu/pool/main/z/zabbix-release/zabbix-release_{{ zabbix_version }}-1+ubuntu22.04_all.deb"
+      when: "'install ok installed' not in zbx_release.stdout"
+
+    - name: Обновление кэша apt
+      ansible.builtin.apt:
+        update_cache: true
+
+    - name: Пакеты фронтенда Zabbix + nginx + php-fpm
+      ansible.builtin.apt:
+        name:
+          - zabbix-frontend-php
+          - zabbix-nginx-conf
+          - nginx
+          - php8.1-fpm
+          - php-pgsql
+        state: present
+
+    - name: Конфиг сайта Zabbix для nginx
+      ansible.builtin.copy:
+        dest: /etc/nginx/sites-available/zabbix.conf
+        content: |
+          server {
+              listen 80;
+              server_name _;
+              root /usr/share/zabbix;
+              index index.php;
+
+              location ~ \.php$ {
+                  fastcgi_pass unix:/run/php/php8.1-fpm.sock;
+                  fastcgi_index index.php;
+                  include fastcgi_params;
+                  fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;
+              }
+
+              location / {
+                  try_files $uri $uri/ =404;
+              }
+          }
+        mode: "0644"
+      notify: restart nginx
+
+    - name: Подключение сайта Zabbix в nginx
+      ansible.builtin.file:
+        src: /etc/nginx/sites-available/zabbix.conf
+        dest: /etc/nginx/sites-enabled/zabbix.conf
+        state: link
+      notify: restart nginx
+
+    - name: Удаление дефолтного сайта nginx
+      ansible.builtin.file:
+        path: /etc/nginx/sites-enabled/default
+        state: absent
+      notify: restart nginx
+
+    - name: Каталог конфигурации веб-интерфейса
+      ansible.builtin.file:
+        path: /etc/zabbix/web
+        state: directory
+        mode: "0755"
+
+    - name: Конфиг подключения к БД
+      ansible.builtin.template:
+        src: templates/zabbix.conf.php.j2
+        dest: /etc/zabbix/web/zabbix.conf.php
+        mode: "0644"
+      notify: restart php-fpm
+
+    - name: Часовой пояс PHP
+      ansible.builtin.lineinfile:
+        path: /etc/php/8.1/fpm/php.ini
+        regexp: '^;?date.timezone'
+        line: "date.timezone = Europe/Moscow"
+      notify: restart php-fpm
+
+    - name: Запуск php-fpm и nginx
+      ansible.builtin.systemd:
+        name: "{{ item }}"
+        state: restarted
+        enabled: true
+      loop:
+        - php8.1-fpm
+        - nginx
+
+  handlers:
+    - name: restart nginx
+      ansible.builtin.systemd:
+        name: nginx
+        state: restarted
+
+    - name: restart php-fpm
+      ansible.builtin.systemd:
+        name: php8.1-fpm
+        state: restarted

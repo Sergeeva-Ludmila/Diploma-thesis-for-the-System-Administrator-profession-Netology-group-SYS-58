@@ -1,0 +1,14 @@
+# ---Пассивные проверки: кто может опрашивать агента ---
+Server={{ zabbix_server_ip }}
+
+# --- Активные проверки: куда агент сам отправляет данные ---
+ServerActive={{ zabbix_server_ip }}:10051
+
+# --- Имя хоста в Zabbix = имя из inventory ---
+Hostname={{ inventory_hostname }}
+
+# --- Логирование ---
+LogType=console
+LogFile=
+LogFileSize=0
+DebugLevel=3

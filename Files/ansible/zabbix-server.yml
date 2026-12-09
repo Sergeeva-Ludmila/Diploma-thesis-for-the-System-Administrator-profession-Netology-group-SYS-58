@@ -1,0 +1,118 @@
+---
+- name: Zabbix Server + PostgreSQL
+  hosts: zabbix_server
+  become: true
+
+  tasks:
+    - name: Проверка наличия zabbix-release
+      ansible.builtin.command: "dpkg-query -W -f='${Status}' zabbix-release"
+      register: zbx_release
+      changed_when: false
+      failed_when: false
+
+    - name: Подключение репозитория Zabbix
+      ansible.builtin.apt:
+        deb: "https://repo.zabbix.com/zabbix/{{ zabbix_version }}/ubuntu/pool/main/z/zabbix-release/zabbix-release_{{ zabbix_version }}-1+ubuntu22.04_all.deb"
+      when: "'install ok installed' not in zbx_release.stdout"
+
+    - name: Отключение проблемного репозитория zabbix-tools
+      ansible.builtin.command:
+        cmd: mv /etc/apt/sources.list.d/zabbix-tools.list /etc/apt/sources.list.d/zabbix-tools.list.disabled
+        removes: /etc/apt/sources.list.d/zabbix-tools.list
+
+    - name: Обновление кэша apt
+      ansible.builtin.apt:
+        update_cache: true
+
+    - name: Пакеты Zabbix + PostgreSQL + драйвер для Ansible
+      ansible.builtin.apt:
+        name:
+          - zabbix-server-pgsql
+          - zabbix-sql-scripts
+          - postgresql
+          - python3-psycopg2
+        state: present
+
+    - name: Остановка zabbix-server перед пересозданием БД
+      ansible.builtin.systemd:
+        name: zabbix-server
+        state: stopped
+      ignore_errors: true
+
+    - name: Пересоздание базы данных Zabbix
+      community.postgresql.postgresql_db:
+        name: "{{ zabbix_db_name }}"
+        state: absent
+      become_user: postgres
+
+    - name: Создание базы данных Zabbix
+      community.postgresql.postgresql_db:
+        name: "{{ zabbix_db_name }}"
+        encoding: UTF-8
+      become_user: postgres
+
+    - name: Пользователь БД Zabbix
+      community.postgresql.postgresql_user:
+        name: "{{ zabbix_db_user }}"
+        password: "{{ zabbix_db_password }}"
+      become_user: postgres
+
+    - name: Права пользователя на базу
+      community.postgresql.postgresql_privs:
+        login_db: "{{ zabbix_db_name }}"
+        role: "{{ zabbix_db_user }}"
+        type: database
+        privs: ALL
+      become_user: postgres
+
+    - name: Импорт схемы и данных Zabbix
+      ansible.builtin.shell: |
+        set -e
+        zcat /usr/share/zabbix-sql-scripts/postgresql/server.sql.gz \
+          | PGPASSWORD='{{ zabbix_db_password }}' psql -h 127.0.0.1 -U {{ zabbix_db_user }} -d {{ zabbix_db_name }}
+        touch /root/.schema_imported
+      args:
+        executable: /bin/bash
+
+    - name: PostgreSQL слушает внешние подключения
+      ansible.builtin.lineinfile:
+        path: "/etc/postgresql/{{ pg_version }}/main/postgresql.conf"
+        regexp: "^#?listen_addresses"
+        line: "listen_addresses = '*'"
+      notify: restart postgresql
+
+    - name: Доступ к БД Zabbix с подсети фронтенда
+      ansible.builtin.lineinfile:
+        path: "/etc/postgresql/{{ pg_version }}/main/pg_hba.conf"
+        line: "host  {{ zabbix_db_name }}  {{ zabbix_db_user }}  192.168.0.0/16  md5"
+        insertafter: EOF
+      notify: restart postgresql
+
+    - name: Конфиг zabbix_server.conf
+      ansible.builtin.lineinfile:
+        path: /etc/zabbix/zabbix_server.conf
+        regexp: "{{ item.re }}"
+        line: "{{ item.line }}"
+      loop:
+        - { re: "^#?DBHost=",       line: "DBHost=127.0.0.1" }
+        - { re: "^#?DBName=",       line: "DBName={{ zabbix_db_name }}" }
+        - { re: "^#?DBUser=",       line: "DBUser={{ zabbix_db_user }}" }
+        - { re: "^#?DBPassword=",   line: "DBPassword={{ zabbix_db_password }}" }
+
+    - name: Запустить zabbix-server
+      ansible.builtin.systemd:
+        name: zabbix-server
+        state: restarted
+        enabled: true
+
+  handlers:
+    - name: restart postgresql
+      ansible.builtin.systemd:
+        name: postgresql
+        state: restarted
+      notify: restart zabbix-server
+
+    - name: restart zabbix-server
+      ansible.builtin.systemd:
+        name: zabbix-server
+        state: restarted

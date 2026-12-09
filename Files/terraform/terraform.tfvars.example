@@ -1,0 +1,24 @@
+# Шаблон terraform.tfvars.
+# Скопируйте и заполните своими значениями:
+#   cp terraform.tfvars.example terraform.tfvars
+
+# Идентификаторы Yandex Cloud (смотрите в консоли или `yc config list`)
+cloud_id  = "b1g..."
+folder_id = "b1g..."
+
+# Зоны доступности
+zone   = "ru-central1-a"   # основная: bastion, веб-серверы, Zabbix
+zone_d = "ru-central1-d"   # вторая: хосты, вынесенные в зону D
+
+# ВМ
+preemptible = true          # прерываемые ВМ — дешевле, для диплома достаточно
+
+# Пути к файлам (относительно каталога terraform/)
+sa_key_file    = "../keys/terraform-sa-key.json"  # авторизованный ключ сервисного аккаунта
+ssh_pub_key    = "~/.ssh/id_ed25519.pub"          # ваш публичный SSH-ключ
+cert_fullchain = "../keys/fullchain.pem"          # TLS-сертификат для ALB
+cert_privkey   = "../keys/privkey.pem"            # приватный ключ сертификата
+
+# Образ ВМ
+image_family = "ubuntu-2204-lts"
+

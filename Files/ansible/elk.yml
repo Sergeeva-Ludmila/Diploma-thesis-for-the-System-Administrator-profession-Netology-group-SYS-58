@@ -1,0 +1,77 @@
+---
+- name: Docker и docker-compose на хостах ELK
+  hosts: elk:kibana
+  become: true
+
+  tasks:
+    - name: Docker и docker-compose установлены
+      ansible.builtin.apt:
+        name: [docker.io, docker-compose]
+        state: present
+        update_cache: true
+
+- name: Elasticsearch
+  hosts: elk
+  become: true
+
+  tasks:
+    - name: vm.max_map_count
+      ansible.posix.sysctl:
+        name: vm.max_map_count
+        value: "262144"
+        sysctl_set: true
+        reload: true
+
+    - name: Каталоги данных созданы
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        owner: "1000"
+        group: "1000"
+        mode: "0755"
+      loop:
+        - /opt/elk/data
+        - /opt/elk/backup
+
+    - name: Каталог elk создан
+      ansible.builtin.file:
+        path: /home/ubuntu/elk
+        state: directory
+        owner: ubuntu
+        group: ubuntu
+        mode: "0755"
+
+    - name: Compose-файл скопирован
+      ansible.builtin.copy:
+        src: ../ELK/docker-compose-elasticsearch.yml
+        dest: /home/ubuntu/elk/docker-compose-elasticsearch.yml
+        mode: "0644"
+
+    - name: Elasticsearch запущен
+      ansible.builtin.command:
+        cmd: docker-compose -f docker-compose-elasticsearch.yml up -d
+        chdir: /home/ubuntu/elk
+
+- name: Kibana
+  hosts: kibana
+  become: true
+
+  tasks:
+    - name: Каталог elk создан
+      ansible.builtin.file:
+        path: /home/ubuntu/elk
+        state: directory
+        owner: ubuntu
+        group: ubuntu
+        mode: "0755"
+
+    - name: Compose-файл скопирован
+      ansible.builtin.copy:
+        src: ../ELK/docker-compose-kibana.yml
+        dest: /home/ubuntu/elk/docker-compose-kibana.yml
+        mode: "0644"
+
+    - name: Kibana запущена
+      ansible.builtin.command:
+        cmd: docker-compose -f docker-compose-kibana.yml up -d
+        chdir: /home/ubuntu/elk
